@@ -91,10 +91,12 @@ class TestCoordinatorParsing:
     def test_handle_get_response_ledcolor_off(
         self, coordinator: DaVinciCoordinator
     ) -> None:
-        """Test handling LEDCOLOR OFF response (FIX6)."""
+        """A color OFF report preserves confirmed power and the remembered color."""
         coordinator.state.led_on = True
+        coordinator.state.led_rgbw = (1, 2, 3, 4)
         coordinator._handle_get_response("LEDCOLOR", "OFF")
-        assert coordinator.state.led_on is False
+        assert coordinator.state.led_on is True
+        assert coordinator.state.led_rgbw == (1, 2, 3, 4)
 
     def test_handle_get_response_ledcolor_values(
         self, coordinator: DaVinciCoordinator
@@ -158,9 +160,10 @@ class TestHeyMessageHandling:
         assert coordinator.state.flame_on is False
 
     def test_handle_hey_message_ledcolor(
-        self, coordinator: DaVinciCoordinator
+        self, coordinator: DaVinciCoordinator, monkeypatch
     ) -> None:
         """Test handling HEY LEDCOLOR message."""
+        monkeypatch.setattr(coordinator, "_check_power", lambda _prop: None)
         coordinator._handle_hey_message("LEDCOLOR RED: 255 GREEN: 0 BLUE: 128 WHITE: 64")
         assert coordinator.state.led_rgbw == (255, 0, 128, 64)
 

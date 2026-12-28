@@ -7,10 +7,9 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
-from custom_components.davinci_fireplace.coordinator import (
-    DaVinciCoordinator,
-    FireplaceState,
-)
+from custom_components.davinci_fireplace.coordinator import DaVinciCoordinator
+
+pytest_plugins = ["pytest_homeassistant"]
 
 
 @pytest.fixture
@@ -26,7 +25,7 @@ def coordinator(mock_hass: MagicMock) -> DaVinciCoordinator:
     """Return a DaVinciCoordinator instance for testing."""
     return DaVinciCoordinator(
         hass=mock_hass,
-        host="192.168.1.100",
+        host="example.invalid",
         port=10001,
         scan_interval=300,
         entry_id="test_entry_id",

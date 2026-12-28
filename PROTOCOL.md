@@ -193,7 +193,6 @@ Controls the heat fan speed.
 | Command delay | 1 second | Minimum time between commands |
 | GET response timeout | 2 seconds | Time to wait for GET response |
 | Post-connect refresh delay | 10 seconds | Wait before first refresh |
-| Command queue limit | 100 | Drops commands when queue reaches 100 |
 
 ### Rate Limiting
 
@@ -201,14 +200,22 @@ Commands should be sent with at least 1 second between them.
 
 ### Response Correlation
 
-Response correlation relies on timing:
+Send one command at a time. A GET accepts the documented value type for that
+property or `ERROR`. A SET accepts only `OK` or `ERROR`. The reader handles
+interleaved HEY messages independently. A timeout closes that connection
+before the next request so a late untagged reply on it cannot satisfy a
+different request. A timed-out or rejected GET backs off for 30 seconds on
+the first miss, 60 seconds on the second, and 300 seconds on the third and
+every later miss. The property is queried again at its retry deadline, or
+during the reconnect refresh if the session is down. A valid report or
+acknowledged SET clears that property's backoff.
 
-1. Send `GET <property>`
-2. Track which property was requested
-3. Next non-HEY, non-OK/ERROR response is the answer
-4. If no response within 2 seconds, assume timeout
-
-If a HEY message arrives between a GET request and its response, the client should handle this gracefully.
+Ordinary SETs wait up to 15 seconds for a connection. A waiting flame On
+expires after three seconds and is never resent after an attempted write.
+A later Off cancels an older waiting On. Flame Off waits in bounded intervals
+while the integration is running and is sent again after reconnect if it received
+no reply. A newer On cannot erase a pending Off and only sends after it completes,
+within the original On deadline.
 
 ## Reconnection Strategy
 
@@ -234,17 +241,15 @@ The fireplace returns `ERROR` for failed commands. Clients should log errors acc
 
 When the LED is off, `GET LEDCOLOR` returns `OFF` instead of color values. This correctly reflects that no color is currently displayed. When the LED turns on, it will display the last-set color.
 
-#### Implicit ON from Level Changes
+#### Power and Level Reports
 
-When state changes via physical controls or RF remote, the fireplace sends level/color changes but may not send explicit ON messages:
-- Turning on via dimmer: `HEY LAMPLEVEL 5` (no `HEY LAMP ON`)
-- Turning on via color: `HEY LEDCOLOR RED: 255 ...` (no `HEY LED ON`)
-- Turning off: `HEY LAMP OFF` is sent explicitly
+Physical controls may send only a color or level push. A pushed value that
+disagrees with the last power report prompts a GET of the power property.
+Only explicit `LED`, `LAMP` or `HEATFAN` readings update power.
 
-Clients should infer ON state from non-zero levels:
-- `LAMPLEVEL > 0` → lamp is on
-- `LEDCOLOR` with any non-zero value → LED is on
-- `HEATFANSPEED > 0` → fan is on
+`LEDCOLOR OFF` describes no color being displayed and leaves the last RGBW
+setting intact. All-zero RGBW stores a zero color. As with lamp level and fan
+speed zero, it does not set power Off on its own.
 
 ### Additional Properties
 

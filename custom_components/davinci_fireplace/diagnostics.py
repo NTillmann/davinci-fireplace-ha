@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import CONF_HOST, CONF_PORT
+from homeassistant.const import CONF_PORT
 from homeassistant.core import HomeAssistant
 
 from .const import CONF_SCAN_INTERVAL, DOMAIN
@@ -20,7 +20,7 @@ async def async_get_config_entry_diagnostics(
 
     return {
         "config": {
-            "host": entry.data.get(CONF_HOST),
+            "host": "**REDACTED**",
             "port": entry.data.get(CONF_PORT),
             "scan_interval": entry.options.get(CONF_SCAN_INTERVAL),
         },
@@ -36,6 +36,7 @@ async def async_get_config_entry_diagnostics(
         },
         "connection": {
             "reconnect_attempts": coordinator.reconnect_attempts,
-            "last_error": coordinator.last_error,
+            "last_error": "**REDACTED**" if coordinator.last_error else None,
         },
+        "wire_history": coordinator.wire_history(),
     }

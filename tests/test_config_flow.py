@@ -14,6 +14,13 @@ from homeassistant.data_entry_flow import FlowResultType
 from custom_components.davinci_fireplace.const import DEFAULT_PORT, DOMAIN
 
 
+@pytest.fixture(autouse=True)
+def offline_config_flow(enable_custom_integrations):
+    """Load the custom flow with no coordinator transport started by a new entry."""
+    with patch("custom_components.davinci_fireplace.coordinator.DaVinciCoordinator.async_start"):
+        yield
+
+
 async def test_form_success(hass: HomeAssistant) -> None:
     """Test successful config flow."""
     result = await hass.config_entries.flow.async_init(
@@ -28,13 +35,13 @@ async def test_form_success(hass: HomeAssistant) -> None:
     ):
         result = await hass.config_entries.flow.async_configure(
             result["flow_id"],
-            {CONF_HOST: "192.168.1.100", CONF_PORT: 10001},
+            {CONF_HOST: "example.invalid", CONF_PORT: 10001},
         )
         await hass.async_block_till_done()
 
     assert result["type"] == FlowResultType.CREATE_ENTRY
-    assert result["title"] == "DaVinci Fireplace (192.168.1.100)"
-    assert result["data"] == {CONF_HOST: "192.168.1.100", CONF_PORT: 10001}
+    assert result["title"] == "DaVinci Fireplace"
+    assert result["data"] == {CONF_HOST: "example.invalid", CONF_PORT: 10001}
 
 
 async def test_form_connection_error(hass: HomeAssistant) -> None:
@@ -49,7 +56,7 @@ async def test_form_connection_error(hass: HomeAssistant) -> None:
     ):
         result = await hass.config_entries.flow.async_configure(
             result["flow_id"],
-            {CONF_HOST: "192.168.1.100", CONF_PORT: 10001},
+            {CONF_HOST: "example.invalid", CONF_PORT: 10001},
         )
 
     assert result["type"] == FlowResultType.FORM
@@ -68,7 +75,7 @@ async def test_form_os_error(hass: HomeAssistant) -> None:
     ):
         result = await hass.config_entries.flow.async_configure(
             result["flow_id"],
-            {CONF_HOST: "192.168.1.100", CONF_PORT: 10001},
+            {CONF_HOST: "example.invalid", CONF_PORT: 10001},
         )
 
     assert result["type"] == FlowResultType.FORM
@@ -87,7 +94,7 @@ async def test_form_default_port(hass: HomeAssistant) -> None:
     ):
         result = await hass.config_entries.flow.async_configure(
             result["flow_id"],
-            {CONF_HOST: "192.168.1.100"},
+            {CONF_HOST: "example.invalid"},
         )
         await hass.async_block_till_done()
 
@@ -108,7 +115,7 @@ async def test_form_duplicate_host(hass: HomeAssistant) -> None:
     ):
         result = await hass.config_entries.flow.async_configure(
             result["flow_id"],
-            {CONF_HOST: "192.168.1.100", CONF_PORT: 10001},
+            {CONF_HOST: "example.invalid", CONF_PORT: 10001},
         )
         await hass.async_block_till_done()
 
@@ -125,7 +132,7 @@ async def test_form_duplicate_host(hass: HomeAssistant) -> None:
     ):
         result = await hass.config_entries.flow.async_configure(
             result["flow_id"],
-            {CONF_HOST: "192.168.1.100", CONF_PORT: 10001},
+            {CONF_HOST: "example.invalid", CONF_PORT: 10001},
         )
 
     assert result["type"] == FlowResultType.ABORT
